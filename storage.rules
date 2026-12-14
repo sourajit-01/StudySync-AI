@@ -1,0 +1,25 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid &&
+        !firestore.exists(/databases/(default)/documents/accountDeletions/$(uid));
+    }
+    function image() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif)');
+    }
+    match /users/{uid}/profile/{fileName} {
+      allow read, delete: if owner(uid);
+      allow write: if owner(uid) && request.resource != null &&
+        request.resource.size <= 5 * 1024 * 1024 && image();
+    }
+    match /users/{uid}/resources/{resourceId}/{fileName} {
+      allow read, delete: if owner(uid);
+      allow write: if owner(uid) && request.resource != null &&
+        request.resource.size <= 15 * 1024 * 1024 &&
+        (image() || request.resource.contentType == 'application/pdf' ||
+          request.resource.contentType == 'text/plain');
+    }
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}

@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isActive() {
+      return signedIn() &&
+        !exists(/databases/$(db)/documents/accountDeletions/$(request.auth.uid));
+    }
+    function owner(uid) { return isActive() && request.auth.uid == uid; }
+    function verified() {
+      return isActive() && request.auth.token.email_verified == true;
+    }
+    function timestampOrEpochMillis(value) {
+      return value is timestamp || (value is int && value >= 0 &&
+        value <= 9007199254740991);
+    }
+
+    match /users/{uid} {
+      allow read, write: if false;
+
+
+      match /devices/{installationId} {
+        function validDevice() {
+          let row = request.resource.data;
+          return installationId.matches('^[A-Za-z0-9_-]{1,128}$') &&
+            row.keys().hasAll(['token','updatedAt']) &&
+            row.keys().hasOnly(['token','updatedAt']) &&
+            row.token is string && row.token.size() >= 20 && row.token.size() <= 4096 &&
+            row.updatedAt == request.time;
+        }
+        allow get: if owner(uid);
+        allow list: if false;
+        allow create, update: if owner(uid) && verified() && validDevice();
+        allow delete: if owner(uid);
+      }
+
+      match /records/{record} {
+        function validRecord() {
+          let row = request.resource.data;
+          return row.keys().hasAll(['collection','id','data','updatedAt']) &&
+            row.keys().hasOnly(['collection','id','data','updatedAt','removed']) &&
+            row.collection is string && row.collection.size() >= 1 &&
+            row.collection.size() <= 50 && row.id is string &&
+            row.id.size() >= 1 && row.id.size() <= 128 && row.data is map &&
+            row.data.size() <= 100 && timestampOrEpochMillis(row.updatedAt) &&
+            (!('removed' in row) || row.removed is bool);
+        }
+        allow get, list: if owner(uid);
+        allow create: if owner(uid) && validRecord();
+        allow update: if owner(uid) && validRecord() &&
+          request.resource.data.collection == resource.data.collection &&
+          request.resource.data.id == resource.data.id;
+        allow delete: if owner(uid);
+      }
+    }
+
+    match /groups/{groupId} {
+      // A list query MUST include array-contains(request.auth.uid).
+      allow read: if verified() && request.auth.uid in resource.data.memberIds;
+      allow write: if false;
+
+      match /messages/{messageId} {
+        function member() {
+          return verified() && request.auth.uid in
+            get(/databases/$(db)/documents/groups/$(groupId)).data.memberIds;
+        }
+        function validMessage() {
+          let row = request.resource.data;
+          return row.keys().hasAll(['senderId','text','createdAt']) &&
+            row.keys().hasOnly(['senderId','text','createdAt']) &&
+            row.senderId == request.auth.uid && row.createdAt == request.time &&
+            row.text is string && row.text.size() > 0 && row.text.size() <= 2000;
+        }
+        allow read: if member();
+        allow create: if member() && validMessage();
+        allow update, delete: if false;
+      }
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

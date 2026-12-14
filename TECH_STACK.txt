@@ -1,0 +1,10 @@
+StudySync AI
+=============
+Client: Android-first Flutter 3.50, Dart 3.14, Material 3; Manrope and Inter (OFL).
+State and routing: Riverpod, ChangeNotifier data store, GoRouter.
+Local data: SQLite (sqflite); preferences via shared_preferences.
+Charts: FL Chart. Import: file_picker, image_picker, ML Kit text recognition.
+Export/open: native share sheet and authenticated mobile UI; external HTTPS links via url_launcher.
+Device features: local_auth, flutter_local_notifications, timezone.
+Cloud: Firebase Auth (email), Firestore, Storage (private avatar), optional FCM.
+AI: Firebase callable Cloud Functions (Node 22), private Gemini API key in Secret Manager.

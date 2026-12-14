@@ -1,0 +1,56 @@
+ANDROID QUICK START
+The bundled Android client config points to the StudySync AI Spark project. A
+normal Android Studio Run, flutter run, or flutter build apk --debug enables
+email/password sign-in. The dart-define instructions below are for a custom
+Firebase project override. Continue on this device still opens local tools.
+
+Live AI in this version uses the studyAi Cloud Function. It is not deployed on
+the bundled Spark project; Cloud Functions deployment requires Blaze billing.
+The offline study tools do not need Gemini. No Gemini key is bundled.
+
+STUDYSYNC AI / ANDROID SETUP
+===========================
+1. Extract the whole ZIP. Open StudySyncAI (contains pubspec.yaml) in Android Studio.
+2. Use Flutter 3.50.2 / Dart 3.14+, a JDK compatible with the bundled Gradle (JDK 21 recommended), and Android SDK matching Flutter's compile target.
+3. Connect a phone with USB debugging, or launch an emulator. Confirm with: flutter devices
+4. In the project terminal:
+   flutter pub get
+   flutter run
+5. Tap Continue on this device to use the local workspace immediately.
+
+OPTIONAL FIREBASE
+-----------------
+1. Create a dedicated Firebase project. Add an Android app with application ID:
+   dev.sourajit.studysync
+2. Enable Email/Password in Firebase Authentication, create a Cloud Firestore database, and enable Cloud Storage only for avatars if desired. Set up Cloud Messaging for group push if desired. Do not use test-mode rules.
+3. In Firebase Project settings, download google-services.json for the registered
+   Android app and save it in android/app. From the StudySyncAI PowerShell terminal:
+   .\scripts\configure-firebase.ps1
+   This creates firebase.client.json. Alternatively, copy and fill the included
+   firebase.client.example.json by hand. Do not use a Gemini key or a service account in this file.
+4. Start the Firebase-enabled build:
+   flutter run --dart-define-from-file=firebase.client.json
+   If you use Android Studio's Run button, open Run > Edit Configurations and add
+   --dart-define-from-file=firebase.client.json to Additional run args. Stop the
+   old run and start again; hot reload will not change configuration.
+5. Use Create account, verify your email, then refresh verification in Profile.
+   Authentication is separate from AI: sign-in does not require deploying a function.
+6. For Gemini and cloud study features, follow BACKEND.md to configure Firestore
+   and deploy the backend. Functions v2 deployment needs Blaze. Do not enable a
+   paid plan just for local sign-in tests.
+
+CHECKS
+------
+   flutter analyze
+   flutter test
+   npm --prefix functions ci
+   npm --prefix functions test
+
+ANDROID BUILD
+-------------
+For a local smoke APK: flutter build apk --debug
+For an Android App Bundle: configure a release keystore (see Android's
+and Flutter's official app-signing documentation), replace the local debug
+signing configuration, then run flutter build appbundle --release.
+Pass --dart-define-from-file=firebase.client.json on builds needing Firebase.
+The packaged release task is debug-signed for local testing, not Play upload.

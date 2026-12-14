@@ -1,0 +1,10 @@
+StudySync AI / Workflow
+======================
+1. Start on-device or sign into a configured Firebase project.
+2. Set your profile and study minutes target in Profile.
+3. Add assignments, exams or study sessions in Planner. Set due dates and optionally a device reminder.
+4. Start a focus session from Home. Completed sessions update your streak and analytics. Paused timers are preserved locally.
+5. Import files, save bookmarks or scan a page in Library. Edit and save the resulting notes.
+6. Open All tools for notes, quizzes and flashcards. Manual tools work without Firebase; Gemini tools need a verified account and configured backend.
+7. For collaboration, create or join a study group from Profile after signing in. Keep the invite code private.
+8. Switch account themes or enable optional device lock in Profile. Imported files and guest data remain on this device.
